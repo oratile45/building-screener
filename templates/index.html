@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Building Age Screener</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <h1>Building Age Screener</h1>
+      <p class="lede">Estimates when a building was built from 40 years of satellite images, then turns that into an
+        inspection priority, so city teams know which buildings to check first.</p>
+    </div>
+    <div class="seg city-seg" role="group" aria-label="City" id="citySeg"></div>
+  </header>
+
+  <!-- ── 1. Choose a building ─────────────────────────────────────── -->
+  <section class="choose" aria-labelledby="chooseTitle">
+    <h2 id="chooseTitle" class="section-title">Choose a building</h2>
+    <div class="choose-grid">
+
+      <div class="map-col">
+        <div class="seg tabs" role="tablist" aria-label="How to choose a building">
+          <button type="button" role="tab" id="tabMap" aria-selected="true" aria-controls="panelMap">Pick on the map</button>
+          <button type="button" role="tab" id="tabFile" aria-selected="false" aria-controls="panelFile">Upload satellite features</button>
+        </div>
+
+        <div id="panelMap" role="tabpanel" aria-labelledby="tabMap">
+          <div class="plate" id="plate">
+            <p class="plate-msg" id="plateMsg">Loading map…</p>
+            <canvas id="map" hidden></canvas>
+            <canvas id="overlay" hidden aria-label="Map of building pixels coloured by predicted construction period. Click to select a building."></canvas>
+            <span class="north" aria-hidden="true">N</span>
+          </div>
+          <div class="legend" id="mapLegend"></div>
+          <p class="fine" id="mapNote"></p>
+        </div>
+
+        <div id="panelFile" role="tabpanel" aria-labelledby="tabFile" hidden>
+          <div class="upload">
+            <p>Upload a CSV with the 58 satellite features per pixel, computed by the Notebook 3 pipeline.
+              Each row is one 30 m pixel. You can add <code>px_key</code> and <code>py_key</code> columns to identify rows.</p>
+            <form id="fileForm">
+              <label class="field"><span>Model to use</span>
+                <select id="fileCity" name="city"></select></label>
+              <label class="field"><span>Features file (.csv)</span>
+                <input type="file" id="fileInput" name="file" accept=".csv,text/csv" required></label>
+              <div class="row-actions">
+                <button type="submit" class="btn">Predict construction periods</button>
+                <a id="exampleLink" class="link" href="#">Download an example file</a>
+              </div>
+            </form>
+            <p class="form-error" id="fileError" role="alert" hidden></p>
+          </div>
+          <div id="fileResults"></div>
+        </div>
+      </div>
+
+      <form class="details" id="detailsForm" aria-labelledby="detailsTitle">
+        <h3 id="detailsTitle">About this building</h3>
+        <p class="selected" id="selected">No building selected yet. Click a pixel on the map.</p>
+
+        <label class="field"><span>Main building material</span>
+          <select id="material"></select></label>
+
+        <label class="field"><span>Current or planned use</span>
+          <select id="use"></select></label>
+
+        <fieldset class="field">
+          <legend>Hazards at this location</legend>
+          <p class="hint" id="hazardHint"></p>
+          <div class="checks" id="hazards"></div>
+        </fieldset>
+
+        <fieldset class="field">
+          <legend>Visible problems, if any</legend>
+          <div class="checks" id="issues"></div>
+        </fieldset>
+
+        <button type="submit" class="btn btn-wide" id="assessBtn" disabled>Assess this building</button>
+        <p class="form-error" id="assessError" role="alert" hidden></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- ── 2. Results ───────────────────────────────────────────────── -->
+  <section class="results" id="results" aria-live="polite" hidden></section>
+
+  <!-- ── About ────────────────────────────────────────────────────── -->
+  <section class="about">
+    <h2 class="section-title">Who this is for</h2>
+    <div class="about-grid">
+      <div><h3>City building inspectors</h3><p>Decide which buildings to inspect first when construction records are missing or incomplete.</p></div>
+      <div><h3>Urban planners and disaster-risk teams</h3><p>See where older, more vulnerable building stock meets flooding, heat or ground-movement hazards.</p></div>
+      <div><h3>Owners, contractors and insurers</h3><p>Get a first estimate of a building's age and the checks it is likely to need before renovation or a change of use.</p></div>
+    </div>
+
+    <h2 class="section-title">How it works</h2>
+    <ol class="how">
+      <li><strong>Satellite history.</strong> Each 30 m pixel's Landsat record from 1984 to 2025 is summarised into 58 features, such as brightness, vegetation and how much the pixel changed over time.</li>
+      <li><strong>Construction period.</strong> An ensemble of gradient boosting and a neural network, trained on 76,263 Madrid pixels, predicts one of four construction periods. For Amsterdam it was adapted with 200 labelled pixels per period and blended with Amsterdam's class averages.</li>
+      <li><strong>Inspection priority.</strong> The period, the material, the use, local hazards and any visible problems add up to a priority score. Every point is listed with its reason.</li>
+    </ol>
+    <p class="fine">Tested on parts of each city they never saw, the two Madrid models each score a macro F1 of about 0.58,
+      and the adapted ensemble scores about 0.67 on Amsterdam with 200 labelled pixels per period. The priority score
+      is a screening aid built from rules of thumb. It is not a structural survey and cannot certify that a building is safe.</p>
+  </section>
+
+</div>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
